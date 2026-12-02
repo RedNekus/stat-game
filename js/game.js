@@ -6,8 +6,12 @@ window.Game = (() => {
 
   // Шаг 1. Перемешать массив (алгоритм Фишера–Йетса). Возвращает новый массив.
   function shuffle(arr) {
-    // TODO(шаг 1)
-    throw new Error("not implemented: shuffle");
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
   }
 
   // Шаг 2. Выбрать `count` терминов для раунда (случайно, но с ограничением
