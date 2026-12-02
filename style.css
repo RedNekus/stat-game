@@ -1,72 +1,13 @@
-:root {
-  --cell: 34px;
-  --bg: #0f172a;
-  --panel: #1e293b;
-  --accent: #38bdf8;
-  --ok: #4ade80;
-  --bad: #f87171;
-  --text: #e2e8f0;
-}
+/* Стили-заглушка. Настоящая разметка появится на шагах 7–8. */
+
 * { box-sizing: border-box; }
+
 body {
-  margin: 0; font-family: "Segoe UI", system-ui, sans-serif;
-  background: var(--bg); color: var(--text); min-height: 100vh;
+  font-family: system-ui, sans-serif;
+  margin: 1rem auto;
+  max-width: 640px;
+  padding: 0 1rem;
 }
-header { padding: 16px 24px 8px; }
-h1 { margin: 0; font-size: 28px; }
-.subtitle { margin: 4px 0 12px; color: #94a3b8; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.toolbar select, .toolbar button {
-  background: var(--panel); color: var(--text); border: 1px solid #334155;
-  border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer;
-}
-.toolbar button:hover { border-color: var(--accent); }
-.stats { margin-left: auto; color: #94a3b8; }
-.stats b { color: var(--accent); }
 
-main {
-  display: grid; grid-template-columns: max-content 320px;
-  gap: 24px; padding: 20px 24px; align-items: start;
-}
-@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-
-#board { overflow: auto; }
-.grid { display: grid; gap: 3px; }
-.cell {
-  width: var(--cell); height: var(--cell); position: relative;
-  border-radius: 6px; font-size: 18px; font-weight: 600;
-  display: flex; align-items: center; justify-content: center;
-}
-.cell.empty { background: transparent; }
-.cell.slot { background: #334155; cursor: pointer; }
-.cell.slot.active { outline: 2px solid var(--accent); }
-.cell.filled { background: #475569; }
-.cell.correct { background: #14532d; color: var(--ok); }
-.cell.wrong { background: #4c1d1d; color: var(--bad); }
-.cell .num { position: absolute; top: 1px; left: 3px; font-size: 9px; color: #94a3b8; font-weight: 400; }
-
-.panel { background: var(--panel); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
-.panel h2 { margin: 0 0 10px; font-size: 15px; color: #94a3b8; text-transform: uppercase; letter-spacing: .5px; }
-#pool { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.tile {
-  width: 36px; height: 36px; border-radius: 8px; border: none;
-  background: #fbbf24; color: #1c1917; font-size: 18px; font-weight: 700; cursor: pointer;
-}
-.tile:hover:not(:disabled) { transform: scale(1.08); }
-.tile:disabled { opacity: .25; cursor: default; }
-#clearWord { width: 100%; background: #334155; color: var(--text); border: none; border-radius: 8px; padding: 8px; cursor: pointer; }
-#wordHint { margin: 0; font-style: italic; }
-.meta { color: #94a3b8; font-size: 13px; margin: 6px 0 0; }
-#wordList { margin: 0; padding-left: 22px; }
-#wordList li { padding: 3px 0; cursor: pointer; }
-#wordList li.sel { color: var(--accent); font-weight: 700; }
-#wordList li.done { color: var(--ok); text-decoration: line-through; cursor: default; }
-
-#toast {
-  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(80px);
-  background: var(--accent); color: #082f49; font-weight: 700; padding: 12px 22px;
-  border-radius: 10px; transition: transform .25s; z-index: 10;
-}
-#toast.show { transform: translateX(-50%) translateY(0); }
-#toast.bad { background: var(--bad); color: #450a0a; }
-#toast.win { background: var(--ok); color: #052e16; }
+#board { min-height: 2rem; /* TODO(шаг 7): grid-сетка кроссворда */ }
+#pool  { min-height: 2rem; /* TODO(шаг 8): плитки букв */ }

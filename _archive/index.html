@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StatCross — собери статтермин из букв</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>📊 StatCross</h1>
+  <p class="subtitle">Викторина-кроссворд: собери статистические термины из букв</p>
+  <div class="toolbar">
+    <label>Уровень:
+      <select id="level">
+        <option value="1">Лёгкий</option>
+        <option value="2" selected>Средний</option>
+        <option value="3">Сложный</option>
+        <option value="0">Все подряд</option>
+      </select>
+    </label>
+    <button id="newGame">Новая игра</button>
+    <button id="hintBtn">💡 Подсказка</button>
+    <span class="stats">Очки: <b id="score">0</b> · Решено: <b id="solvedCount">0/0</b></span>
+  </div>
+</header>
+
+<main>
+  <section id="board" aria-label="Кроссворд"></section>
+
+  <aside class="side">
+    <div class="panel">
+      <h2>Буквы</h2>
+      <div id="pool" aria-label="Набор букв"></div>
+      <button id="clearWord">⌫ Очистить слово</button>
+    </div>
+    <div class="panel">
+      <h2>Подсказка для выбранного слова</h2>
+      <p id="wordHint">—</p>
+      <p id="wordMeta" class="meta"></p>
+    </div>
+    <div class="panel">
+      <h2>Слова</h2>
+      <ol id="wordList"></ol>
+    </div>
+  </aside>
+</main>
+
+<div id="toast"></div>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
