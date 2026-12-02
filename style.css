@@ -11,3 +11,6 @@ body {
 
 #board { min-height: 2rem; /* TODO(шаг 7): grid-сетка кроссворда */ }
 #pool  { min-height: 2rem; /* TODO(шаг 8): плитки букв */ }
+
+/* Круг букв: размер задаётся здесь, а не в JS. */
+#letter-wheel { width: min(90vw, 320px); }

@@ -10,24 +10,47 @@ window.UI = (() => {
   // TODO(задача 2): renderLetterWheel(container, letters) — 4..7 букв, случайное расположение.
   function renderLetterWheel(container) {
     const LETTERS = ["Д", "И", "С", "П", "Е", "Р"]; // заглушка: дисперсия
-    const R = 90;   // радиус круга, px
-    const CX = 110; // центр x
-    const CY = 110; // центр y
     container.innerHTML = "";
+
+    // Контейнер-круг. Размер НЕ задаём в пикселях: width наследуется от родителя,
+    // aspect-ratio держит форму круга, все позиции — в % (адаптив под любой экран/DPI).
     const wrap = document.createElement("div");
     wrap.className = "letter-wheel";
     wrap.style.position = "relative";
-    wrap.style.width = CX * 2 + "px";
-    wrap.style.height = CY * 2 + "px";
+    wrap.style.width = "100%";
+    wrap.style.aspectRatio = "1 / 1";
+
+    const R_PCT = 40;   // радиус окружности в % от размера контейнера
+    const SIZE_PCT = 18; // примерный размер буквы в % (для центрирования)
+
     LETTERS.forEach((ch, i) => {
       const angle = (2 * Math.PI * i) / LETTERS.length - Math.PI / 2; // заглушка: без random
+      const x = 50 + R_PCT * Math.cos(angle); // % от ширины
+      const y = 50 + R_PCT * Math.sin(angle); // % от высоты
       const el = document.createElement("span");
       el.textContent = ch;
       el.style.position = "absolute";
-      el.style.left = CX + R * Math.cos(angle) - 15 + "px";
-      el.style.top = CY + R * Math.sin(angle) - 15 + "px";
+      el.style.left = x + "%";
+      el.style.top = y + "%";
+      el.style.transform = "translate(-50%, -50%)"; // центрируем букву по точке на окружности
+      el.style.fontSize = SIZE_PCT + "%";           // масштаб шрифта от размера круга не работает через %, поэтому ниже
       wrap.appendChild(el);
     });
+
+    // Шрифт привязываем к размеру контейнера через ResizeObserver (работает на любом DPI/экране).
+    const setSize = () => {
+      const px = wrap.clientWidth;
+      wrap.querySelectorAll("span").forEach((s) => {
+        s.style.fontSize = Math.max(16, px * 0.14) + "px";
+      });
+    };
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(setSize).observe(wrap);
+    } else {
+      window.addEventListener("resize", setSize);
+    }
+    setSize();
+
     container.appendChild(wrap);
     return wrap;
   }
