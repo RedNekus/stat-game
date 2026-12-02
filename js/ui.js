@@ -52,7 +52,115 @@ window.UI = (() => {
     setSize();
 
     container.appendChild(wrap);
+    connectLetters(wrap); // сразу включаем соединение букв линией
     return wrap;
+  }
+
+  // Соединение букв линией при зажатой кнопке мыши / пальце (Pointer Events).
+  // - линия рисуется SVG-полилинией поверх круга;
+  // - возврат на предыдущую букву ("отмена") убирает последний сегмент;
+  // - текущий выбранный набор букв выводится в console.log.
+  function connectLetters(container) {
+    const NS = "http://www.w3.org/2000/svg";
+
+    // SVG-оверлей: растянут на весь контейнер, координаты viewBox 0..100 совпадают
+    // с процентами позиций букв => адаптивно под любой размер/DPI.
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.style.position = "absolute";
+    svg.style.inset = "0";
+    svg.style.width = "100%";
+    svg.style.height = "100%";
+    svg.style.pointerEvents = "none"; // буквы должны ловить события сами
+    container.appendChild(svg);
+
+    const polyline = document.createElementNS(NS, "polyline");
+    polyline.setAttribute("fill", "none");
+    polyline.setAttribute("stroke", "#4a6cf7");
+    polyline.setAttribute("stroke-width", "2");
+    polyline.setAttribute("stroke-linecap", "round");
+    polyline.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(polyline);
+
+    // Не даём браузеру перехватывать палец (скролл/выделение текста).
+    container.style.touchAction = "none";
+
+    let selected = []; // [{el, x, y}] — выбранные буквы по порядку
+    let dragging = false;
+
+    // Центр буквы в координатах viewBox (0..100), без привязки к пикселям.
+    function letterPoint(el) {
+      const r = el.getBoundingClientRect();
+      const c = container.getBoundingClientRect();
+      return {
+        x: ((r.left + r.width / 2 - c.left) / c.width) * 100,
+        y: ((r.top + r.height / 2 - c.top) / c.height) * 100,
+      };
+    }
+
+    function redraw(cursor) {
+      const pts = selected.map((s) => `${s.x},${s.y}`);
+      if (cursor) pts.push(`${cursor.x},${cursor.y}`); // «резиновый» конец до ближайшей буквы
+      polyline.setAttribute("points", pts.join(" "));
+      console.log("Выбрано:", selected.map((s) => s.el.textContent).join(""));
+    }
+
+    // Какая буква под указателем (элементы под курсором, игнорируем сам круг).
+    function letterUnder(e) {
+      for (const el of document.elementsFromPoint(e.clientX, e.clientY)) {
+        if (el.tagName === "SPAN" && el.textContent.trim().length === 1 &&
+            el.parentElement === container) {
+          return el;
+        }
+      }
+      return null;
+    }
+
+    function handleMove(e) {
+      const el = letterUnder(e);
+      if (!el) return; // движение мимо букв — только тянем конец линии
+      const last = selected[selected.length - 1];
+      if (last && last.el === el) return; // та же буква — ничего не делаем
+
+      const prev = selected[selected.length - 2];
+      if (prev && prev.el === el) {
+        // Возврат назад по уже выбранной букве: убираем последнюю и её сегмент.
+        selected.pop();
+      } else if (!selected.some((s) => s.el === el)) {
+        // Новая буква: добавляем вершину линии.
+        const p = letterPoint(el);
+        selected.push({ el, x: p.x, y: p.y });
+      } else {
+        return; // буква уже в середине цепочки — не повторяем
+      }
+      redraw(null);
+    }
+
+    container.addEventListener("pointerdown", (e) => {
+      const el = letterUnder(e);
+      if (!el) return;
+      dragging = true;
+      container.setPointerCapture(e.pointerId); // ведём палец, не отрывая, даже вне букв
+      const p = letterPoint(el);
+      selected.push({ el, x: p.x, y: p.y });
+      redraw(p);
+      e.preventDefault();
+    });
+
+    container.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      handleMove(e);
+    });
+
+    const finish = () => {
+      if (!dragging) return;
+      dragging = false;
+      redraw(null); // финальная форма без «резинового» хвоста
+      // Пока результат только в консоли; позже здесь будет проверка слова.
+    };
+    container.addEventListener("pointerup", finish);
+    container.addEventListener("pointercancel", finish);
   }
 
   // Шаг 7. Отрисовать сетку кроссворда в контейнере #board.
@@ -81,5 +189,5 @@ window.UI = (() => {
     throw new Error("not implemented: submitWord");
   }
 
-  return { renderLetterWheel, renderGrid, renderPool, bindEvents, submitWord };
+  return { renderLetterWheel, connectLetters, renderGrid, renderPool, bindEvents, submitWord };
 })();
