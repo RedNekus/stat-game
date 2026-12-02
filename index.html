@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>СтатКросс — заглушка</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>СтатКросс</h1>
+  <p>Каркас игры. Логика ещё не реализована — см. README.md и план шагов.</p>
+
+  <!-- Контейнер для круга букв (задача 1). Содержимое отдаёт UI.renderLetterWheel() -->
+  <div id="letter-wheel"></div>
+
+  <!-- Контейнеры под будущие шаги 7–8 -->
+  <div id="board"><!-- TODO(шаг 7): сетка кроссворда --></div>
+  <div id="pool"><!-- TODO(шаг 8): пул букв --></div>
+
+  <!-- Подключение без исполнения: скрипты определяют объекты, но ничего не вызывают -->
+  <script src="js/data.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+  <!-- Задача 1: сразу показать круг с буквами из функции-заглушки -->
+  <script>UI.renderLetterWheel(document.getElementById("letter-wheel"));</script>
+  <!-- TODO(шаг после 10): точка входа app.js — start() -->
+</body>
+</html>
