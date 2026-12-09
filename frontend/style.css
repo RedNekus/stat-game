@@ -14,3 +14,12 @@ body {
 
 /* Круг букв: размер задаётся здесь, а не в JS. */
 #letter-wheel { width: min(90vw, 320px); }
+
+/* Вопрос под кругом букв, относится к термину раунда */
+#term-question {
+  margin: 1rem auto;
+  max-width: min(90vw, 480px);
+  text-align: center;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}

@@ -4,21 +4,11 @@
 window.UI = (() => {
 
   // Круг букв в контейнере.
-  // letters — массив букв (4–7). Если не передан — берём пул LETTER_POOL и
-  // случайно выбираем 4–7 букв. Порядок всегда перемешивается через Game.shuffle.
-  // Повторный вызов перерисовывает круг с новыми случайными буквами.
-  const LETTER_POOL = ["Д","И","С","П","Е","Р","А","О","В","К","Т","М","Н","Б","У","Я","Г","Л","Ь","З","Ф","Ы","Х","Ш","Ю","Ц","Ч","Й","Э","Ж","Ё"];
-
-  function randomLetters() {
-    const count = 4 + Math.floor(Math.random() * 4); // 4..7
-    const pool = window.Game ? Game.shuffle(LETTER_POOL) : LETTER_POOL.slice();
-    return pool.slice(0, count);
-  }
-
+  // letters — массив букв текущего раунда; рисуется в переданном порядке,
+  // без генерации и без перемешивания. Два отдельных действия:
+  //  - генерация новых букв — Game.generateLetters (кнопка «Новая игра», startRound);
+  //  - перемешивание текущих букв — Game.shuffle (кнопка ⟳ в центре круга).
   function renderLetterWheel(container, letters) {
-    const LETTERS = window.Game
-      ? Game.shuffle(letters && letters.length ? letters : randomLetters())
-      : (letters && letters.length ? letters.slice() : randomLetters());
     container.innerHTML = "";
 
     // Контейнер-круг. Размер НЕ задаём в пикселях: width наследуется от родителя,
@@ -32,8 +22,8 @@ window.UI = (() => {
     const R_PCT = 40;   // радиус окружности в % от размера контейнера
     const SIZE_PCT = 18; // примерный размер буквы в % (для центрирования)
 
-    LETTERS.forEach((ch, i) => {
-      const angle = (2 * Math.PI * i) / LETTERS.length - Math.PI / 2; // заглушка: без random
+    letters.forEach((ch, i) => {
+      const angle = (2 * Math.PI * i) / letters.length - Math.PI / 2; // заглушка: без random
       const x = 50 + R_PCT * Math.cos(angle); // % от ширины
       const y = 50 + R_PCT * Math.sin(angle); // % от высоты
       const el = document.createElement("span");
@@ -61,7 +51,8 @@ window.UI = (() => {
     }
     setSize();
 
-    // Кнопка-значок в центре круга: клик => перемешать круг (новые случайные буквы).
+    // Кнопка-значок в центре круга: клик => ТОЛЬКО перемешать текущие буквы
+    // (набор букв не меняется, меняется порядок).
     const refresh = document.createElement("button");
     refresh.type = "button";
     refresh.className = "wheel-refresh";
@@ -75,7 +66,7 @@ window.UI = (() => {
     refresh.style.cursor = "pointer";
     refresh.addEventListener("click", (e) => {
       e.stopPropagation();
-      renderLetterWheel(container); // повторный вызов: новые буквы, новый порядок
+      renderLetterWheel(container, Game.shuffle(letters));
     });
     wrap.appendChild(refresh);
 
@@ -213,6 +204,21 @@ window.UI = (() => {
     container.addEventListener("pointercancel", finish);
   }
 
+  // Вопрос под кругом букв: текст вопроса, относящегося к термину раунда.
+  function renderQuestion(container, text) {
+    container.textContent = text || "";
+  }
+
+  // Новая игра: сгенерировать новый набор букв, отрисовать круг и обновить вопрос.
+  // Генерация — Game.generateLetters (случайный термин с сервера через API).
+  async function startRound(container, questionContainer) {
+    const round = await Game.generateLetters();
+    renderLetterWheel(container, round.letters);
+    if (questionContainer) {
+      renderQuestion(questionContainer, round.question);
+    }
+  }
+
   // Шаг 7. Отрисовать сетку кроссворда в контейнере #board.
   function renderGrid(crossword) {
     // TODO(шаг 7)
@@ -239,5 +245,5 @@ window.UI = (() => {
     throw new Error("not implemented: submitWord");
   }
 
-  return { renderLetterWheel, connectLetters, renderGrid, renderPool, bindEvents, submitWord };
+  return { renderLetterWheel, renderQuestion, startRound, connectLetters, renderGrid, renderPool, bindEvents, submitWord };
 })();

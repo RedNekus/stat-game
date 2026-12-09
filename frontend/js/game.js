@@ -14,6 +14,17 @@ window.Game = (() => {
     return a;
   }
 
+  // Генерация раунда: случайный термин с сервера (API.getRandomTerm) →
+  // его буквы, перемешанные, и вопрос, относящийся к термину.
+  // Отдельное действие от перемешивания: вызывается только для новой игры.
+  async function generateLetters() {
+    const term = await API.getRandomTerm();
+    return {
+      letters: shuffle(Array.from(term.word.toUpperCase())),
+      question: term.question || term.hint,
+    };
+  }
+
   // Шаг 2. Выбрать `count` терминов для раунда (случайно, но с ограничением
   // по длине слов, чтобы кроссворд был собираемым). Возвращает массив терминов.
   function pickTerms(terms, count) {
@@ -50,5 +61,5 @@ window.Game = (() => {
     throw new Error("not implemented: evaluateBoard");
   }
 
-  return { shuffle, pickTerms, generateCrossword, makeLetterPool, checkWord, evaluateBoard };
+  return { shuffle, generateLetters, pickTerms, generateCrossword, makeLetterPool, checkWord, evaluateBoard };
 })();
