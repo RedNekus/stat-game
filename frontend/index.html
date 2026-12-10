@@ -3,37 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>СтатКросс — заглушка</title>
-  <link rel="stylesheet" href="style.css">
+  <title>СтатКросс</title>
 </head>
 <body>
-  <h1>СтатКросс</h1>
-  <p>Каркас игры. Логика ещё не реализована — см. README.md и план шагов.</p>
-
-  <!-- Новая игра: генерация нового набора букв (перемешивание — кнопка ⟳ в центре круга) -->
-  <button id="new-game" type="button">Новая игра</button>
-
-  <!-- Контейнер для круга букв (задача 1). Содержимое отдаёт UI.renderLetterWheel() -->
-  <div id="letter-wheel"></div>
-
-  <!-- Вопрос, относящийся к термину раунда; обновляется вместе с «Новой игрой» -->
-  <div id="term-question"></div>
-
-  <!-- Контейнеры под будущие шаги 7–8 -->
-  <div id="board"><!-- TODO(шаг 7): сетка кроссворда --></div>
-  <div id="pool"><!-- TODO(шаг 8): пул букв --></div>
-
-  <!-- Подключение без исполнения: скрипты определяют объекты, но ничего не вызывают -->
-  <script src="js/api.js"></script>
-  <script src="js/game.js"></script>
-  <script src="js/ui.js"></script>
-  <!-- Задача 1: первый раунд (генерация букв из словаря) + кнопка «Новая игра» -->
-  <script>
-    const wheelEl = document.getElementById("letter-wheel");
-    const questionEl = document.getElementById("term-question");
-    UI.startRound(wheelEl, questionEl);
-    document.getElementById("new-game").addEventListener("click", () => UI.startRound(wheelEl, questionEl));
-  </script>
-  <!-- TODO(шаг после 10): точка входа app.js — start() -->
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

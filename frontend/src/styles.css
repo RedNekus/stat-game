@@ -1,0 +1,132 @@
+* { box-sizing: border-box; }
+
+body {
+  font-family: system-ui, sans-serif;
+  margin: 1rem auto;
+  max-width: 640px;
+  padding: 0 1rem;
+}
+
+/* Счётчик сессии */
+.score {
+  margin: 0.75rem auto;
+  text-align: center;
+  font-size: 1rem;
+  color: #444;
+}
+
+/* Список пройденных слов: ✓/✗, подсказка с определением при наведении */
+.completed-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.5rem auto;
+}
+
+.completed-word {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  cursor: help;
+}
+
+.completed-word.ok   { background: #e7f6ec; color: #1d6b3f; }
+.completed-word.fail { background: #fdecea; color: #c0392b; }
+
+/* Таймер раунда */
+.timer {
+  margin: 0.5rem auto;
+  text-align: center;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  color: #444;
+}
+
+.timer.low { color: #c0392b; font-weight: 600; }
+
+/* Круг букв: размер задаётся здесь; позиции букв — в % (адаптив). */
+#letter-wheel { width: min(90vw, 320px); }
+
+.letter-wheel {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  touch-action: none;
+  user-select: none;
+}
+
+.letter {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  /* 14% от размера круга: min(90vw, 320px) * 0.14 */
+  font-size: min(12.6vw, 44.8px);
+  font-weight: 600;
+}
+
+.wheel-refresh {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.wheel-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Вопрос под кругом букв */
+#term-question {
+  margin: 1rem auto;
+  max-width: min(90vw, 480px);
+  text-align: center;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+/* Ячейки ответа */
+#answer-cells {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.5rem auto;
+}
+
+.answer-cell {
+  width: 2rem;
+  height: 2.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #b9c2d0;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.answer-cell.filled {
+  border-color: #2e9e5b;
+  background: #e7f6ec;
+  color: #1d6b3f;
+}
+
+/* Сообщение раунда: успех / ошибка / проигрыш */
+.round-message {
+  margin: 0.75rem auto;
+  max-width: min(90vw, 480px);
+  min-height: 1.4em;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.round-message.success { color: #1d6b3f; font-weight: 600; }
+.round-message.error   { color: #b26a00; }
+.round-message.fail    { color: #c0392b; }
