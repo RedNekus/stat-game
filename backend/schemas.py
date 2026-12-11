@@ -40,6 +40,26 @@ class RandomTermRead(TermRead):
     question: str | None = None
 
 
+class CrosswordWordRead(BaseModel):
+    """Слово кроссворда: позиция, направление и номер подсказки."""
+
+    id: int
+    number: int
+    word: str
+    hint: str
+    row: int
+    col: int
+    direction: str  # "across" | "down"
+
+
+class CrosswordRead(BaseModel):
+    """Сетка кроссворда: размеры поля и размещённые слова."""
+
+    rows: int
+    cols: int
+    words: list[CrosswordWordRead]
+
+
 class QuestionRead(BaseModel):
     """Вопрос викторины; options_json раскрывается в список options."""
 

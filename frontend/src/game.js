@@ -54,7 +54,8 @@ export const initialState = {
   justWrong: false,  // последним действием была ошибка в текущем раунде
   timeLeft: ROUND_SECONDS, // таймер раунда; сбрасывается при каждой выдаче слова
   lossReason: null,  // "attempts" | "time"
-  phase: "idle",     // idle | playing | won | lost | final
+  phase: "idle",     // idle | playing | won | lost | final | crossword
+  crossword: null,   // сетка кроссворда с сервера: { rows, cols, words }
 };
 
 export function gameReducer(state, action) {
@@ -88,6 +89,10 @@ export function gameReducer(state, action) {
         phase: "playing",
       };
     }
+
+    case "crossword/loaded":
+      // Второй блок: кроссворд после итога викторины.
+      return { ...state, crossword: action.crossword, phase: "crossword" };
 
     case "round/shuffle":
       if (!state.current) return state;

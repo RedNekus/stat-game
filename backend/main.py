@@ -9,11 +9,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from crossword import generate_crossword, sample_terms
 from database import Base, engine, get_db
 from models import Answer, Question, Term, User
 from schemas import (
     AnswerCreate,
     AnswerRead,
+    CrosswordRead,
     QuestionRead,
     RandomTermRead,
     TermRead,
@@ -68,6 +70,24 @@ def get_random_term(db: Session = Depends(get_db)) -> RandomTermRead:
         hint=term.hint,
         question=question.text if question is not None else None,
     )
+
+
+@app.get("/api/crossword", response_model=CrosswordRead)
+def get_crossword(
+    count: int = Query(default=8, ge=2, le=20),
+    db: Session = Depends(get_db),
+) -> CrosswordRead:
+    """Кроссворд из случайных терминов словаря.
+
+    Не все выбранные слова могут пересечься: размещается максимум из них.
+    """
+    terms = [
+        {"id": t.id, "word": t.word, "hint": t.hint}
+        for t in db.scalars(select(Term)).all()
+    ]
+    if not terms:
+        raise HTTPException(status_code=404, detail="Словарь терминов пуст")
+    return CrosswordRead(**generate_crossword(sample_terms(terms, count)))
 
 
 @app.get("/api/questions", response_model=list[QuestionRead])

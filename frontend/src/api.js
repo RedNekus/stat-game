@@ -15,4 +15,7 @@ async function request(path) {
 export const API = {
   // Полный список терминов словаря: [{ id, word, hint }, ...].
   getTerms: () => request("/terms"),
+
+  // Кроссворд из count случайных терминов: { rows, cols, words }.
+  getCrossword: (count = 8) => request(`/crossword?count=${count}`),
 };

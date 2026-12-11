@@ -7,6 +7,29 @@ body {
   padding: 0 1rem;
 }
 
+/* Приветственный экран */
+.welcome-text {
+  margin: 1rem auto;
+  max-width: min(90vw, 480px);
+  text-align: center;
+  line-height: 1.5;
+}
+
+#start-game {
+  display: block;
+  margin: 1.25rem auto;
+  padding: 0.6rem 2.5rem;
+  border: none;
+  border-radius: 8px;
+  background: #2e9e5b;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#start-game:hover { background: #278650; }
+
 /* Счётчик сессии */
 .score {
   margin: 0.75rem auto;
@@ -62,6 +85,20 @@ body {
   /* 14% от размера круга: min(90vw, 320px) * 0.14 */
   font-size: min(12.6vw, 44.8px);
   font-weight: 600;
+  /* Постоянная круглая область: подсветка выбора не меняет размер и центр буквы */
+  width: 1.35em;
+  height: 1.35em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  z-index: 1; /* буквы поверх соединительной линии */
+}
+
+/* Выбранная жестом буква: фон цвета соединительной линии, белый шрифт */
+.letter.selected {
+  background: #4a6cf7;
+  color: #fff;
 }
 
 .wheel-refresh {
@@ -71,6 +108,7 @@ body {
   transform: translate(-50%, -50%);
   border-radius: 50%;
   cursor: pointer;
+  z-index: 1;
 }
 
 .wheel-line {
@@ -79,6 +117,7 @@ body {
   width: 100%;
   height: 100%;
   pointer-events: none;
+  z-index: 0; /* линия под буквами */
 }
 
 /* Вопрос под кругом букв */
@@ -116,7 +155,108 @@ body {
   border-color: #2e9e5b;
   background: #e7f6ec;
   color: #1d6b3f;
+  /* «Волна» победы: подскок по очереди слева направо, задержка через --i */
+  animation: cell-wave 0.45s ease-in-out both;
+  animation-delay: calc(var(--i) * 90ms);
 }
+
+@keyframes cell-wave {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-8px) scale(1.2); }
+  70% { transform: translateY(2px) scale(0.95); }
+}
+
+/* Кроссворд: сетка, подсветки клетки/слова, подсказки */
+.cw-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.cw-grid {
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  margin: 0.75rem auto;
+}
+
+.cw-blank { width: 2rem; height: 2rem; }
+
+.cw-cell {
+  position: relative;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #8a94a6;
+  border-radius: 3px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.cw-cell.in-word { background: #e8efff; }
+.cw-cell.solved { background: #e7f6ec; border-color: #2e9e5b; }
+.cw-cell.revealed { background: #fff3cd; border-color: #b26a00; }
+.cw-cell.active {
+  background: #c7d8ff;
+  border-color: #4a6cf7;
+  box-shadow: 0 0 0 1px #4a6cf7;
+}
+
+.cw-cell input {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  outline: none;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: inherit;
+  padding: 0;
+}
+
+.cw-cell.solved input { color: #1d6b3f; }
+.cw-cell.revealed input { color: #8a6d00; }
+
+.cw-number {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  font-size: 0.55rem;
+  color: #666;
+  pointer-events: none;
+}
+
+.cw-clues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  margin: 1rem auto;
+  max-width: min(95vw, 640px);
+}
+
+.cw-clues > div { flex: 1 1 240px; }
+.cw-clues h3 { margin: 0.25rem 0; font-size: 0.95rem; }
+.cw-clues ul { list-style: none; margin: 0; padding: 0; }
+
+.cw-clue {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0.2rem 0.3rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  color: #333;
+  border-radius: 4px;
+}
+
+.cw-clue:hover { background: #eef2ff; }
+.cw-clue.solved { color: #1d6b3f; text-decoration: line-through; }
+
+.cw-actions { text-align: center; margin: 0.75rem auto; }
+.cw-actions button { margin: 0 0.25rem; }
 
 /* Сообщение раунда: успех / ошибка / проигрыш */
 .round-message {

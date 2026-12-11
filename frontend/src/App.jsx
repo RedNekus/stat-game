@@ -5,6 +5,7 @@ import LetterWheel from "./components/LetterWheel.jsx";
 import ScoreBlock from "./components/ScoreBlock.jsx";
 import CompletedWords from "./components/CompletedWords.jsx";
 import AnswerCells from "./components/AnswerCells.jsx";
+import Crossword from "./components/Crossword.jsx";
 
 export default function App() {
   const [state, dispatch] = useReducer(gameReducer, initialState);
@@ -18,13 +19,6 @@ export default function App() {
     API.getTerms().then((terms) => dispatch({ type: "session/loaded", terms }));
   }, []);
 
-  // Первый раунд после загрузки словаря.
-  useEffect(() => {
-    if (state.status === "ready" && phase === "idle") {
-      dispatch({ type: "round/new" });
-    }
-  }, [state.status, phase]);
-
   // Таймер раунда: тикает только в фазе playing; редьюсер сбрасывает его
   // при каждой выдаче слова и проигрывает раунд по истечении.
   useEffect(() => {
@@ -33,20 +27,59 @@ export default function App() {
     return () => clearInterval(id);
   }, [phase]);
 
-  // «Новая игра»: после итога — новая сессия, иначе следующий раунд
-  // (незавершённое слово остаётся в пуле, попытки сохраняются за словом).
+  // «Новая игра»: после итога или кроссворда — новая сессия, иначе следующий
+  // раунд (незавершённое слово остаётся в пуле, попытки сохраняются за словом).
   async function handleNewGame() {
     setPreview("");
-    if (phase === "final") {
+    if (phase === "final" || phase === "crossword") {
       const terms = await API.getTerms();
       dispatch({ type: "session/loaded", terms });
+      dispatch({ type: "round/new" });
       return;
     }
     dispatch({ type: "round/new" });
   }
 
+  // Второй блок: кроссворд из случайных терминов (пока 8, потом в настройки).
+  async function handleCrossword() {
+    const crossword = await API.getCrossword(8);
+    dispatch({ type: "crossword/loaded", crossword });
+  }
+
   if (state.status === "loading") {
     return <p>Загрузка…</p>;
+  }
+
+  // Приветственный экран: игра и таймер стартуют только по кнопке «Играть».
+  if (phase === "idle") {
+    return (
+      <>
+        <h1>СтатКросс</h1>
+        <p className="welcome-text">
+          Викторина по статистике: угадай термин по определению.
+          Соединяй буквы жестом, не отрывая руки. На каждое слово —
+          30 секунд и 3 попытки. Слова не повторяются.
+          После викторины — кроссворд. Удачи!
+        </p>
+        <button id="start-game" type="button" onClick={() => dispatch({ type: "round/new" })}>
+          Играть
+        </button>
+      </>
+    );
+  }
+
+  // Второй блок: кроссворд после итога викторины.
+  if (phase === "crossword") {
+    return (
+      <>
+        <h1>СтатКросс</h1>
+        <p className="welcome-text">
+          Разгадай кроссворд по определениям терминов. Клик — выбор клетки
+          (повторный клик на пересечении меняет направление), стрелки — переход.
+        </p>
+        <Crossword data={state.crossword} onNewGame={handleNewGame} />
+      </>
+    );
   }
 
   return (
@@ -59,6 +92,10 @@ export default function App() {
       <CompletedWords items={state.history} />
 
       <button id="new-game" type="button" onClick={handleNewGame}>Новая игра</button>
+
+      {phase === "final" && (
+        <button id="start-crossword" type="button" onClick={handleCrossword}>Кроссворд</button>
+      )}
 
       {phase === "playing" && (
         <div id="timer" className={state.timeLeft <= 10 ? "timer low" : "timer"}>

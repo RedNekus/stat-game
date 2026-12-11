@@ -7,6 +7,7 @@ const R_PCT = 40; // радиус окружности букв в % от раз
 //  - кнопка ⟳ только перемешивает текущий набор (onShuffle).
 // Жест (Pointer Events): линия тянется за курсором пока кнопка зажата,
 // буква берётся один раз, возврат назад снимает последнюю точку;
+// выбранные буквы подсвечиваются цветом линии (класс selected);
 // выбор ограничен maxLetters (длина слова — число ячеек);
 // onSelectionChange(word) обновляет предпросмотр в ячейках на лету;
 // по отпускании линии исчезают, а слово уходит в onWord(word).
@@ -56,6 +57,7 @@ export default function LetterWheel({ letters, active, maxLetters, onShuffle, on
     g.dragging = true;
     wrapRef.current.setPointerCapture(e.pointerId);
     const p = letterPoint(el);
+    el.classList.add("selected");
     g.selected = [{ el, x: p.x, y: p.y }];
     g.word = el.textContent;
     onSelectionChange(g.word);
@@ -73,9 +75,10 @@ export default function LetterWheel({ letters, active, maxLetters, onShuffle, on
         const prev = g.selected[g.selected.length - 2];
         if (prev && prev.el === el) {
           // Возврат назад: убираем последнюю точку.
-          g.selected.pop();
+          g.selected.pop().el.classList.remove("selected");
         } else if (!g.selected.some((s) => s.el === el) && g.selected.length < maxLetters) {
           const p = letterPoint(el);
+          el.classList.add("selected");
           g.selected.push({ el, x: p.x, y: p.y });
         }
         g.word = g.selected.map((s) => s.el.textContent).join("");
@@ -91,6 +94,7 @@ export default function LetterWheel({ letters, active, maxLetters, onShuffle, on
     g.dragging = false;
     lineRef.current.setAttribute("points", "");
     const word = g.word;
+    g.selected.forEach((s) => s.el.classList.remove("selected"));
     g.selected = [];
     g.word = "";
     onWord(word);
