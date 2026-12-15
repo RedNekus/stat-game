@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { API } from "./api.js";
 import { gameReducer, initialState, buildQuestion, deriveMessage } from "./game.js";
 import LetterWheel from "./components/LetterWheel.jsx";
@@ -11,12 +11,22 @@ export default function App() {
   const [state, dispatch] = useReducer(gameReducer, initialState);
   // Предпросмотр: буквы текущего жеста в ячейках (зелёные — только при победе).
   const [preview, setPreview] = useState("");
+  // Настройки игры (количество слов) загружаются вместе со словарём.
+  const [settings, setSettings] = useState(null);
+  // Отчёт об игре: цепочка отправок, id сессии на сервере и старт кроссворда.
+  const gameReportRef = useRef(null);
+  const gameSessionIdRef = useRef(null);
+  const lastSentRef = useRef(0);
+  const crosswordStartRef = useRef(0);
   const { current, phase } = state;
   const message = deriveMessage(state);
 
-  // Загрузка словаря один раз при старте; сессия живёт до перезагрузки страницы.
+  // Загрузка словаря и настроек один раз при старте; сессия живёт до перезагрузки страницы.
   useEffect(() => {
-    API.getTerms().then((terms) => dispatch({ type: "session/loaded", terms }));
+    Promise.all([API.getTerms(), API.getSettings()]).then(([terms, loadedSettings]) => {
+      setSettings(loadedSettings);
+      dispatch({ type: "session/loaded", terms, limit: loadedSettings.quiz_words });
+    });
   }, []);
 
   // Таймер раунда: тикает только в фазе playing; редьюсер сбрасывает его
@@ -27,23 +37,74 @@ export default function App() {
     return () => clearInterval(id);
   }, [phase]);
 
+  // Отчёт о викторине шлётся после каждого завершённого раунда (кумулятивно:
+  // сервер создаёт сессию на первом отчёте и заменяет итоги/слова на следующих).
+  // Отправки сериализуются цепочкой промисов; ошибка статистики не ломает игру.
+  useEffect(() => {
+    if (state.history.length === 0 || state.history.length === lastSentRef.current) return;
+    lastSentRef.current = state.history.length;
+    gameReportRef.current = Promise.resolve(gameReportRef.current)
+      .then(() => API.saveGame({
+        session_id: gameSessionIdRef.current,
+        total: state.total,
+        guessed: state.guessed,
+        missed: state.missed,
+        seconds: state.history.reduce((sum, h) => sum + (h.seconds ?? 0), 0),
+        words: state.history.map((h) => ({
+          term_id: h.id,
+          word: h.word,
+          correct: h.correct,
+          attempts_used: h.attemptsUsed,
+          seconds: h.seconds,
+        })),
+      }))
+      .then((created) => {
+        gameSessionIdRef.current = created.id;
+        return created;
+      })
+      .catch(() => null);
+  }, [state]);
+
   // «Новая игра»: после итога или кроссворда — новая сессия, иначе следующий
   // раунд (незавершённое слово остаётся в пуле, попытки сохраняются за словом).
   async function handleNewGame() {
     setPreview("");
     if (phase === "final" || phase === "crossword") {
+      gameReportRef.current = null;
+      gameSessionIdRef.current = null;
+      lastSentRef.current = 0;
       const terms = await API.getTerms();
-      dispatch({ type: "session/loaded", terms });
+      dispatch({ type: "session/loaded", terms, limit: settings.quiz_words });
       dispatch({ type: "round/new" });
       return;
     }
     dispatch({ type: "round/new" });
   }
 
-  // Второй блок: кроссворд из случайных терминов (пока 8, потом в настройки).
+  // Второй блок: кроссворд, количество слов из настроек. Передаём итоги
+  // викторины: сервер сначала берёт не игравшие слова, затем слова с ошибками,
+  // затем угаданные.
   async function handleCrossword() {
-    const crossword = await API.getCrossword(8);
+    const guessed = state.history.filter((h) => h.correct).map((h) => h.id);
+    const missed = state.history.filter((h) => !h.correct).map((h) => h.id);
+    const crossword = await API.getCrossword(settings.crossword_words, { guessed, missed });
+    crosswordStartRef.current = Date.now();
     dispatch({ type: "crossword/loaded", crossword });
+  }
+
+  // Кроссворд завершён (разгадан или открыты ответы): дозаписываем сессию.
+  async function handleCrosswordDone(result) {
+    await gameReportRef.current; // дождаться отправки последнего раунда
+    const sessionId = gameSessionIdRef.current;
+    if (!sessionId) return;
+    const solved = result.words.filter((w) => w.solved).length;
+    API.saveCrossword(sessionId, {
+      total: result.words.length,
+      solved,
+      revealed: result.words.length - solved,
+      seconds: Math.round((Date.now() - crosswordStartRef.current) / 1000),
+      words: result.words,
+    }).catch(() => {});
   }
 
   if (state.status === "loading") {
@@ -58,8 +119,8 @@ export default function App() {
         <p className="welcome-text">
           Викторина по статистике: угадай термин по определению.
           Соединяй буквы жестом, не отрывая руки. На каждое слово —
-          30 секунд и 3 попытки. Слова не повторяются.
-          После викторины — кроссворд. Удачи!
+          30 секунд и 3 попытки. Слов в игре: {settings.quiz_words},
+          они не повторяются. После викторины — кроссворд. Удачи!
         </p>
         <button id="start-game" type="button" onClick={() => dispatch({ type: "round/new" })}>
           Играть
@@ -77,7 +138,7 @@ export default function App() {
           Разгадай кроссворд по определениям терминов. Клик — выбор клетки
           (повторный клик на пересечении меняет направление), стрелки — переход.
         </p>
-        <Crossword data={state.crossword} onNewGame={handleNewGame} />
+        <Crossword data={state.crossword} onNewGame={handleNewGame} onDone={handleCrosswordDone} />
       </>
     );
   }

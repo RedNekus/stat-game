@@ -7,6 +7,161 @@ body {
   padding: 0 1rem;
 }
 
+/* Навигация */
+.nav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.nav-bar a {
+  padding: 0.3rem 0.7rem;
+  border-radius: 6px;
+  background: #eef2ff;
+  color: #333;
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.nav-bar a:hover { background: #dde5ff; }
+
+.nav-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.nav-user button {
+  border: 1px solid #b9c2d0;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+}
+
+/* Админка: формы, сообщения, таблица словаря */
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 480px;
+  margin: 1rem auto;
+}
+
+.admin-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  color: #444;
+}
+
+.admin-form input {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #b9c2d0;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.admin-form button[type="submit"] {
+  align-self: flex-start;
+  padding: 0.5rem 1.5rem;
+  border: none;
+  border-radius: 6px;
+  background: #4a6cf7;
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.admin-form button[type="submit"]:disabled { opacity: 0.6; cursor: default; }
+
+.admin-error { color: #c0392b; }
+.admin-success { color: #1d6b3f; }
+.admin-note { color: #666; font-size: 0.9rem; text-align: center; }
+
+.table-scroll { overflow-x: auto; max-width: 100%; }
+
+.terms-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.terms-table th,
+.terms-table td {
+  border-bottom: 1px solid #dde3ec;
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.term-word { font-weight: 600; white-space: nowrap; }
+
+.term-delete {
+  border: 1px solid #e0b4ae;
+  border-radius: 6px;
+  background: #fff;
+  color: #c0392b;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.term-delete:hover { background: #fdecea; }
+
+.term-actions { white-space: nowrap; }
+.term-actions button { margin-right: 0.3rem; }
+
+.term-edit {
+  border: 1px solid #b9c2d0;
+  border-radius: 6px;
+  background: #fff;
+  color: #333;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.term-edit:hover { background: #eef2ff; }
+
+.admin-form-actions { display: flex; gap: 0.5rem; align-items: center; }
+
+/* Страница игровых сессий */
+.game-detail {
+  margin: 1rem auto;
+  max-width: 640px;
+}
+
+.game-detail h2 { font-size: 1.1rem; margin: 0.5rem 0; }
+.game-detail h3 { font-size: 0.95rem; margin: 0.75rem 0 0.25rem; }
+
+.game-words {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.game-words li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.game-words li.ok   { color: #1d6b3f; }
+.game-words li.fail { color: #c0392b; }
+.game-words li:nth-child(odd) { background: #f6f8fc; }
+
+.game-word-meta { color: #666; font-size: 0.8rem; white-space: nowrap; }
+
 /* Приветственный экран */
 .welcome-text {
   margin: 1rem auto;

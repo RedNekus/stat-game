@@ -3,32 +3,53 @@
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from auth import (
+    create_token,
+    get_current_user,
+    get_optional_user,
+    hash_password,
+    require_admin,
+    verify_password,
+)
 from crossword import generate_crossword, sample_terms
-from database import Base, engine, get_db
-from models import Answer, Question, Term, User
+from database import get_db
+from init_db import init_db
+from models import Answer, GameSession, GameWord, Question, Role, Setting, Term, User
 from schemas import (
     AnswerCreate,
     AnswerRead,
     CrosswordRead,
+    GameCreatedRead,
+    GameCrosswordCreate,
+    GameQuizCreate,
+    GameSessionDetail,
+    GameSessionRead,
+    GameWordRead,
+    LoginRequest,
     QuestionRead,
     RandomTermRead,
+    SettingsRead,
+    TermCreate,
     TermRead,
+    TokenRead,
     UserCreate,
     UserRead,
     UserStatsRead,
 )
+from seed import build_question
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Создаёт таблицы БД при старте приложения."""
-    Base.metadata.create_all(bind=engine)
+    """Создаёт таблицы, роли и настройки по умолчанию при старте приложения."""
+    init_db()
     yield
 
 
@@ -51,10 +72,120 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.post("/api/auth/login", response_model=TokenRead)
+def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenRead:
+    """Вход по логину и паролю: возвращает JWT и данные пользователя."""
+    user = db.scalar(select(User).where(User.username == payload.username))
+    if user is None or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Неверный логин или пароль")
+    return TokenRead(access_token=create_token(user), user=UserRead.model_validate(user))
+
+
+@app.get("/api/auth/me", response_model=UserRead)
+def get_me(user: User = Depends(get_current_user)) -> User:
+    """Данные текущего пользователя по JWT."""
+    return user
+
+
+@app.get("/api/settings", response_model=SettingsRead)
+def get_settings(db: Session = Depends(get_db)) -> SettingsRead:
+    """Настройки игры (публичные: нужны клиенту для запуска игры)."""
+    values = {s.key: int(s.value) for s in db.scalars(select(Setting)).all()}
+    return SettingsRead(**values)
+
+
+@app.put("/api/settings", response_model=SettingsRead)
+def update_settings(
+    payload: SettingsRead,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> SettingsRead:
+    """Обновление настроек игры (только админ)."""
+    for key, value in payload.model_dump().items():
+        setting = db.get(Setting, key)
+        if setting is None:
+            setting = Setting(key=key)
+            db.add(setting)
+        setting.value = str(value)
+    db.commit()
+    return payload
+
+
 @app.get("/api/terms", response_model=list[TermRead])
 def list_terms(db: Session = Depends(get_db)) -> list[Term]:
     """Список всех терминов словаря."""
     return list(db.scalars(select(Term)).all())
+
+
+@app.post("/api/terms", response_model=TermRead, status_code=201)
+def create_term(
+    payload: TermCreate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> Term:
+    """Добавление термина в словарь (только админ); вопрос генерируется сразу."""
+    if db.scalar(select(Term).where(Term.word == payload.word)) is not None:
+        raise HTTPException(status_code=409, detail="Термин уже есть в словаре")
+    term = Term(word=payload.word, hint=payload.hint.strip())
+    db.add(term)
+    db.flush()
+    terms = [{"word": t.word, "hint": t.hint} for t in db.scalars(select(Term)).all()]
+    index = next(i for i, t in enumerate(terms) if t["word"] == term.word)
+    db.add(build_question({"word": term.word, "hint": term.hint}, terms, index))
+    db.commit()
+    db.refresh(term)
+    return term
+
+
+@app.put("/api/terms/{term_id}", response_model=TermRead)
+def update_term(
+    term_id: int,
+    payload: TermCreate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> Term:
+    """Редактирование термина (только админ); вопрос перегенерируется."""
+    term = db.get(Term, term_id)
+    if term is None:
+        raise HTTPException(status_code=404, detail="Термин не найден")
+    duplicate = db.scalar(select(Term).where(Term.word == payload.word, Term.id != term_id))
+    if duplicate is not None:
+        raise HTTPException(status_code=409, detail="Термин уже есть в словаре")
+    old_word = term.word
+    term.word = payload.word
+    term.hint = payload.hint.strip()
+    terms = [{"word": t.word, "hint": t.hint} for t in db.scalars(select(Term)).all()]
+    index = next(i for i, t in enumerate(terms) if t["word"] == term.word)
+    question = db.scalar(select(Question).where(Question.correct_answer == old_word))
+    new_question = build_question({"word": term.word, "hint": term.hint}, terms, index)
+    if question is not None:
+        question.text = new_question.text
+        question.options_json = new_question.options_json
+        question.correct_answer = new_question.correct_answer
+        question.explanation = new_question.explanation
+    else:
+        db.add(new_question)
+    db.commit()
+    db.refresh(term)
+    return term
+
+
+@app.delete("/api/terms/{term_id}", status_code=204)
+def delete_term(
+    term_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> None:
+    """Удаление термина (только админ) вместе с его вопросом и ответами на него."""
+    term = db.get(Term, term_id)
+    if term is None:
+        raise HTTPException(status_code=404, detail="Термин не найден")
+    question = db.scalar(select(Question).where(Question.correct_answer == term.word))
+    if question is not None:
+        db.execute(delete(Answer).where(Answer.question_id == question.id))
+        db.delete(question)
+    db.delete(term)
+    db.commit()
 
 
 @app.get("/api/terms/random", response_model=RandomTermRead)
@@ -75,11 +206,16 @@ def get_random_term(db: Session = Depends(get_db)) -> RandomTermRead:
 @app.get("/api/crossword", response_model=CrosswordRead)
 def get_crossword(
     count: int = Query(default=8, ge=2, le=20),
+    guessed: list[int] = Query(default=[]),
+    missed: list[int] = Query(default=[]),
     db: Session = Depends(get_db),
 ) -> CrosswordRead:
-    """Кроссворд из случайных терминов словаря.
+    """Кроссворд с приоритетом слов по итогам викторины.
 
-    Не все выбранные слова могут пересечься: размещается максимум из них.
+    guessed/missed — id угаданных и проваленных терминов викторины.
+    Сначала берутся слова, не игравшие в викторине, затем слова с ошибками,
+    затем угаданные. Не все выбранные слова могут пересечься: размещается
+    максимум из них.
     """
     terms = [
         {"id": t.id, "word": t.word, "hint": t.hint}
@@ -87,7 +223,104 @@ def get_crossword(
     ]
     if not terms:
         raise HTTPException(status_code=404, detail="Словарь терминов пуст")
-    return CrosswordRead(**generate_crossword(sample_terms(terms, count)))
+    return CrosswordRead(**generate_crossword(sample_terms(terms, count, guessed, missed)))
+
+
+def _client_ip(request: Request) -> str:
+    """IP клиента: X-Real-IP от nginx, иначе адрес соединения."""
+    return request.headers.get("X-Real-IP") or (request.client.host if request.client else "")
+
+
+@app.post("/api/games", response_model=GameCreatedRead)
+def save_game(
+    payload: GameQuizCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
+) -> GameCreatedRead:
+    """Сохраняет отчёт викторины после каждого раунда (публично).
+
+    Без session_id создаёт сессию (IP и User-Agent снимаются на сервере),
+    с session_id — обновляет итоги и заменяет слова викторины.
+    """
+    if payload.session_id is not None:
+        session = db.get(GameSession, payload.session_id)
+        if session is None:
+            raise HTTPException(status_code=404, detail="Игровая сессия не найдена")
+    else:
+        session = GameSession(
+            ip=_client_ip(request),
+            user_agent=(request.headers.get("User-Agent") or "")[:255] or None,
+            user_id=user.id if user is not None else None,
+        )
+        db.add(session)
+        db.flush()
+    session.quiz_total = payload.total
+    session.quiz_guessed = payload.guessed
+    session.quiz_missed = payload.missed
+    session.quiz_seconds = payload.seconds
+    db.execute(delete(GameWord).where(GameWord.session_id == session.id, GameWord.block == "quiz"))
+    for w in payload.words:
+        db.add(GameWord(
+            session_id=session.id, block="quiz", term_id=w.term_id, word=w.word,
+            correct=w.correct, attempts_used=w.attempts_used, seconds=w.seconds,
+        ))
+    db.commit()
+    return GameCreatedRead(id=session.id)
+
+
+@app.post("/api/games/{session_id}/crossword", response_model=GameSessionRead)
+def finish_crossword(
+    session_id: int,
+    payload: GameCrosswordCreate,
+    db: Session = Depends(get_db),
+) -> GameSessionRead:
+    """Дозаписывает итог кроссворда в игровую сессию (публично)."""
+    session = db.get(GameSession, session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Игровая сессия не найдена")
+    if session.crossword_total is not None:
+        raise HTTPException(status_code=409, detail="Кроссворд уже записан")
+    session.crossword_total = payload.total
+    session.crossword_solved = payload.solved
+    session.crossword_revealed = payload.revealed
+    session.crossword_seconds = payload.seconds
+    session.finished_at = datetime.now(timezone.utc)
+    for w in payload.words:
+        db.add(GameWord(
+            session_id=session.id, block="crossword", term_id=w.term_id,
+            word=w.word, correct=w.solved,
+        ))
+    db.commit()
+    db.refresh(session)
+    return GameSessionRead.from_model(session)
+
+
+@app.get("/api/games", response_model=list[GameSessionRead])
+def list_games(
+    limit: int = Query(default=50, ge=1, le=200),
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> list[GameSessionRead]:
+    """Список игровых сессий, новые сверху (только админ)."""
+    sessions = db.scalars(
+        select(GameSession).order_by(GameSession.created_at.desc(), GameSession.id.desc()).limit(limit)
+    ).all()
+    return [GameSessionRead.from_model(s) for s in sessions]
+
+
+@app.get("/api/games/{session_id}", response_model=GameSessionDetail)
+def get_game(
+    session_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> GameSessionDetail:
+    """Игровая сессия с результатами по словам (только админ)."""
+    session = db.get(GameSession, session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Игровая сессия не найдена")
+    data = GameSessionRead.from_model(session).model_dump()
+    return GameSessionDetail(**data, words=[GameWordRead.model_validate(w) for w in session.words])
 
 
 @app.get("/api/questions", response_model=list[QuestionRead])
@@ -114,11 +347,16 @@ def get_question(question_id: int, db: Session = Depends(get_db)) -> QuestionRea
 
 @app.post("/api/users", response_model=UserRead, status_code=201)
 def create_user(payload: UserCreate, db: Session = Depends(get_db)) -> User:
-    """Регистрация пользователя по username; имя должно быть уникальным."""
+    """Регистрация игрока (роль player); имя должно быть уникальным."""
     exists = db.scalar(select(User).where(User.username == payload.username))
     if exists is not None:
         raise HTTPException(status_code=409, detail="Username уже занят")
-    user = User(username=payload.username)
+    role = db.scalar(select(Role).where(Role.name == "player"))
+    user = User(
+        username=payload.username,
+        password_hash=hash_password(payload.password),
+        role=role,
+    )
     db.add(user)
     db.commit()
     db.refresh(user)

@@ -70,6 +70,22 @@ docker compose up -d --build
 Разработка фронтенда без docker: `cd frontend && npm install && npm run dev`
 (Vite проксирует /api на localhost:8000, бэкенд должен быть запущен).
 
+## Админка
+
+Игра публичная; настройки (`/admin/settings`) и словарь (`/admin/dictionary`)
+доступны только администратору. Вход — `/login` (JWT, пароль хранится bcrypt-хэшем).
+
+Создание администратора (пароль не короче 8 символов):
+
+```
+docker compose exec backend python create_admin.py <username> <password>
+```
+
+В проде задайте свой секрет подписи токенов: переменная `JWT_SECRET`
+(в docker-compose берётся из .env, по умолчанию — dev-значение).
+Количество слов викторины и кроссворда настраивается на странице настроек
+(таблица settings в БД).
+
 ## Публикация на GitHub (позже)
 
 GitHub Pages: потребуется сборка (`npm run build`) и публикация `dist/`

@@ -14,13 +14,14 @@ function wordKeys(w) {
   );
 }
 
-export default function Crossword({ data, onNewGame }) {
+export default function Crossword({ data, onNewGame, onDone }) {
   const [values, setValues] = useState({});
   const [active, setActive] = useState(null);
   const [dir, setDir] = useState("across");
   const [revealed, setRevealed] = useState(false);
   const [solvedBeforeReveal, setSolvedBeforeReveal] = useState(null);
   const inputs = useRef({});
+  const doneReported = useRef(false);
 
   // Клетки поля: key "r,c" -> { letter, words: [индексы слов], number }.
   const cellMap = useMemo(() => {
@@ -51,6 +52,20 @@ export default function Crossword({ data, onNewGame }) {
   useEffect(() => {
     if (activeKey) inputs.current[activeKey]?.focus();
   }, [activeKey]);
+
+  // Отчёт о завершении один раз: какие слова разгаданы самостоятельно
+  // (при «Показать ответы» — только разгаданные до открытия).
+  useEffect(() => {
+    if (!done || doneReported.current) return;
+    doneReported.current = true;
+    onDone?.({
+      words: data.words.map((w, i) => ({
+        term_id: w.id,
+        word: w.word,
+        solved: revealed ? solvedBeforeReveal.has(i) : solved[i],
+      })),
+    });
+  }, [done, revealed, solvedBeforeReveal, solved, data.words, onDone]);
 
   function setCell(key, ch) {
     setValues((prev) => ({ ...prev, [key]: ch }));

@@ -6,6 +6,9 @@
 
 export const MAX_ATTEMPTS = 3;
 export const ROUND_SECONDS = 30;
+// Лимит слов викторины по умолчанию; фактический приходит из настроек игры
+// (action.limit в session/loaded).
+export const QUIZ_WORDS = 8;
 // Для слов не длиннее DECOY_MAX_LENGTH добавляем лишние буквы-помехи.
 export const DECOY_MAX_LENGTH = 8;
 export const DECOY_COUNT = 3;
@@ -49,7 +52,7 @@ export const initialState = {
   guessed: 0,
   missed: 0,
   attempts: {},      // term.id -> оставшиеся попытки (сохраняются за словом)
-  history: [],       // пройденные слова: { id, word, hint, correct }
+  history: [],       // пройденные слова: { id, word, hint, correct, attemptsUsed, seconds }
   current: null,     // { term, letters, attemptsLeft }
   justWrong: false,  // последним действием была ошибка в текущем раунде
   timeLeft: ROUND_SECONDS, // таймер раунда; сбрасывается при каждой выдаче слова
@@ -60,13 +63,15 @@ export const initialState = {
 
 export function gameReducer(state, action) {
   switch (action.type) {
-    case "session/loaded":
+    case "session/loaded": {
+      const pool = shuffle(action.terms).slice(0, action.limit ?? QUIZ_WORDS);
       return {
         ...initialState,
         status: "ready",
-        pool: shuffle(action.terms),
-        total: action.terms.length,
+        pool,
+        total: pool.length,
       };
+    }
 
     case "round/new": {
       // Все слова завершены — итог сессии.
@@ -105,13 +110,24 @@ export function gameReducer(state, action) {
       if (state.phase !== "playing" || !state.current || !action.word) return state;
       const { term } = state.current;
       const rest = state.pool.filter((t) => t.id !== term.id);
-      const entry = { id: term.id, word: term.word, hint: term.hint };
+      // Для отчёта об игре: потраченные попытки и секунды раунда.
+      const entry = {
+        id: term.id,
+        word: term.word,
+        hint: term.hint,
+        seconds: ROUND_SECONDS - state.timeLeft,
+      };
       if (checkWord(action.word, term.word)) {
         return {
           ...state,
           pool: rest,
           guessed: state.guessed + 1,
-          history: [...state.history, { ...entry, correct: true }],
+          history: [...state.history, {
+            ...entry,
+            correct: true,
+            // Потраченные попытки: ошибочные отправки + победная.
+            attemptsUsed: MAX_ATTEMPTS - state.current.attemptsLeft + 1,
+          }],
           phase: "won",
         };
       }
@@ -121,7 +137,7 @@ export function gameReducer(state, action) {
           ...state,
           pool: rest,
           missed: state.missed + 1,
-          history: [...state.history, { ...entry, correct: false }],
+          history: [...state.history, { ...entry, correct: false, attemptsUsed: MAX_ATTEMPTS }],
           lossReason: "attempts",
           phase: "lost",
         };
@@ -148,7 +164,14 @@ export function gameReducer(state, action) {
         timeLeft: 0,
         pool: state.pool.filter((t) => t.id !== term.id),
         missed: state.missed + 1,
-        history: [...state.history, { id: term.id, word: term.word, hint: term.hint, correct: false }],
+        history: [...state.history, {
+          id: term.id,
+          word: term.word,
+          hint: term.hint,
+          correct: false,
+          attemptsUsed: MAX_ATTEMPTS - state.current.attemptsLeft,
+          seconds: ROUND_SECONDS,
+        }],
         lossReason: "time",
         phase: "lost",
       };

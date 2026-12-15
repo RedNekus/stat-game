@@ -13,9 +13,30 @@ BUILD_ATTEMPTS = 40
 Grid = dict[tuple[int, int], str]
 
 
-def sample_terms(terms: list[dict], count: int) -> list[dict]:
-    """Случайная выборка до count терминов из словаря без повторов."""
-    return random.sample(terms, min(count, len(terms)))
+def sample_terms(
+    terms: list[dict],
+    count: int,
+    guessed: list[int] | None = None,
+    missed: list[int] | None = None,
+) -> list[dict]:
+    """Выборка до count терминов с приоритетом по итогам викторины.
+
+    Сначала слова, не игравшие в викторине, затем слова с ошибками (missed),
+    затем угаданные (guessed); внутри каждой группы порядок случайный.
+    Без результатов викторины выборка полностью случайная.
+    """
+    missed_ids = set(missed or [])
+    guessed_ids = set(guessed or []) - missed_ids
+    played_ids = guessed_ids | missed_ids
+    unseen = [t for t in terms if t["id"] not in played_ids]
+    wrong = [t for t in terms if t["id"] in missed_ids]
+    right = [t for t in terms if t["id"] in guessed_ids]
+    ordered = (
+        random.sample(unseen, len(unseen))
+        + random.sample(wrong, len(wrong))
+        + random.sample(right, len(right))
+    )
+    return ordered[:count]
 
 
 def _cells(word: str, row: int, col: int, direction: str) -> list[tuple[int, int]]:
