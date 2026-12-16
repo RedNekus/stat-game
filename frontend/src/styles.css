@@ -44,6 +44,19 @@ body {
   cursor: pointer;
 }
 
+/* Имя пользователя — ссылка на личный кабинет (без плашки, как у ссылок навбара) */
+.nav-user a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  background: none;
+  color: #555;
+}
+
+.nav-user a:hover { background: none; color: #333; text-decoration: underline; }
+.nav-user-icon { flex-shrink: 0; }
+
 /* Админка: формы, сообщения, таблица словаря */
 .admin-form {
   display: flex;
@@ -66,6 +79,183 @@ body {
   border: 1px solid #b9c2d0;
   border-radius: 6px;
   font-size: 1rem;
+}
+
+/* Поле пароля с кнопкой-глазом внутри справа */
+.password-field { position: relative; display: flex; }
+.password-field input { flex: 1; padding-right: 2.4rem; }
+
+.password-toggle {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  border: none;
+  background: none;
+  padding: 0.2rem;
+  color: #666;
+  cursor: pointer;
+}
+
+.password-toggle:hover { color: #333; }
+
+/* Вкладки личного кабинета */
+.account-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 1rem 0 0.5rem;
+}
+
+.account-tab {
+  padding: 0.4rem 1rem;
+  border: 1px solid #b9c2d0;
+  border-radius: 6px;
+  background: #fff;
+  color: #333;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.account-tab.active {
+  background: #4a6cf7;
+  border-color: #4a6cf7;
+  color: #fff;
+}
+
+/* Тест на математическое ожидание: ссылка с главной, варианты, разбор, итог */
+.test-link {
+  display: block;
+  margin: 0.25rem auto 0.75rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #4a6cf7;
+}
+
+.ev-progress {
+  text-align: center;
+  color: #666;
+  font-size: 0.95rem;
+  margin: 0.5rem 0;
+}
+
+.ev-type {
+  text-align: center;
+  font-weight: 600;
+  color: #4a6cf7;
+  margin: 0.25rem 0;
+}
+
+.ev-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: min(90vw, 480px);
+  margin: 1rem auto;
+}
+
+.ev-option {
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #b9c2d0;
+  border-radius: 8px;
+  background: #fff;
+  color: #333;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ev-option:hover:not(:disabled) { border-color: #4a6cf7; }
+.ev-option:disabled { cursor: default; }
+.ev-option.correct { border-color: #2e9e5b; background: #e7f6ec; color: #1d6b3f; font-weight: 600; }
+.ev-option.wrong { border-color: #c0392b; background: #fdecea; color: #c0392b; }
+
+.ev-feedback {
+  max-width: min(90vw, 480px);
+  margin: 1rem auto;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.ev-verdict { font-weight: 600; margin-bottom: 0.25rem; }
+.ev-verdict.ok { color: #1d6b3f; }
+.ev-verdict.fail { color: #c0392b; }
+
+.ev-score {
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 1rem 0 0.25rem;
+}
+
+/* Симулятор A/B-теста: таблица по дням, кнопки решений, итог задания */
+.ab-table-wrap {
+  overflow-x: auto;
+  max-width: min(95vw, 640px);
+  margin: 1rem auto;
+}
+
+.ab-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+
+.ab-table th, .ab-table td {
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid #e3e8f0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ab-table th:first-child, .ab-table td:first-child { text-align: left; }
+.ab-table tr.latest td { background: #f6f8fc; font-weight: 600; }
+.ab-pvalue.sig { color: #1d6b3f; font-weight: 700; }
+
+.ab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 1rem 0;
+}
+
+.ab-btn {
+  padding: 0.5rem 1.2rem;
+  border: none;
+  border-radius: 8px;
+  background: #2e9e5b;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ab-btn:hover { background: #278650; }
+.ab-btn.stop { background: #4a6cf7; }
+.ab-btn.stop:hover { background: #3a56d4; }
+.ab-btn.reject { background: #c0392b; }
+.ab-btn.reject:hover { background: #a93226; }
+.ab-btn:disabled { background: #b9c2d0; cursor: not-allowed; }
+.ab-btn:disabled:hover { background: #b9c2d0; }
+
+.ab-hint {
+  max-width: min(90vw, 560px);
+  margin: 0 auto 1rem;
+  text-align: center;
+  color: #666;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.ab-result {
+  max-width: min(90vw, 560px);
+  margin: 1rem auto;
+  text-align: center;
+  line-height: 1.5;
 }
 
 .admin-form button[type="submit"] {

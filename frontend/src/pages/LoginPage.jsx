@@ -1,8 +1,9 @@
-// Страница входа: логин/пароль → JWT → переход в настройки.
+// Страница входа: логин/пароль → JWT → админ в настройки, игрок в кабинет.
 
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
+import PasswordInput from "../components/PasswordInput.jsx";
 
 export default function LoginPage() {
   const { user, ready, login } = useAuth();
@@ -12,15 +13,17 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (ready && user?.role === "admin") return <Navigate to="/admin/settings" replace />;
+  if (ready && user) {
+    return <Navigate to={user.role === "admin" ? "/admin/settings" : "/account"} replace />;
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
     setBusy(true);
     try {
-      await login(username, password);
-      navigate("/admin/settings");
+      const logged = await login(username, password);
+      navigate(logged.role === "admin" ? "/admin/settings" : "/account");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -44,8 +47,7 @@ export default function LoginPage() {
         </label>
         <label>
           Пароль
-          <input
-            type="password"
+          <PasswordInput
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"

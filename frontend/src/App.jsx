@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { API } from "./api.js";
 import { gameReducer, initialState, buildQuestion, deriveMessage } from "./game.js";
 import LetterWheel from "./components/LetterWheel.jsx";
@@ -107,6 +108,14 @@ export default function App() {
     }).catch(() => {});
   }
 
+  // Вход в тест по статистике и отдельный A/B-симулятор: видны в любой фазе игры.
+  const testLink = (
+    <>
+      <Link to="/test" className="test-link">Тест по статистике</Link>
+      <Link to="/abtest" className="test-link">A/B-тест</Link>
+    </>
+  );
+
   if (state.status === "loading") {
     return <p>Загрузка…</p>;
   }
@@ -116,6 +125,7 @@ export default function App() {
     return (
       <>
         <h1>СтатКросс</h1>
+        {testLink}
         <p className="welcome-text">
           Викторина по статистике: угадай термин по определению.
           Соединяй буквы жестом, не отрывая руки. На каждое слово —
@@ -134,6 +144,7 @@ export default function App() {
     return (
       <>
         <h1>СтатКросс</h1>
+        {testLink}
         <p className="welcome-text">
           Разгадай кроссворд по определениям терминов. Клик — выбор клетки
           (повторный клик на пересечении меняет направление), стрелки — переход.
@@ -146,6 +157,7 @@ export default function App() {
   return (
     <>
       <h1>СтатКросс</h1>
+      {testLink}
       <p>Угадай термин по определению: соедини буквы жестом.</p>
 
       <ScoreBlock guessed={state.guessed} missed={state.missed} remaining={state.pool.length} />

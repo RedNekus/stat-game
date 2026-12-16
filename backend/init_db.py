@@ -11,7 +11,14 @@ from database import Base, SessionLocal, engine
 from models import Role, Setting
 
 ROLES = ("admin", "player")
-DEFAULT_SETTINGS = {"quiz_words": "8", "crossword_words": "8"}
+DEFAULT_SETTINGS = {
+    "quiz_words": "8",
+    "crossword_words": "8",
+    "test_questions": "5",
+    "ab_users_per_day": "200",
+    "ab_max_days": "14",
+    "ab_min_decision_day": "3",
+}
 
 
 def _ensure_user_columns() -> None:
@@ -32,8 +39,17 @@ def _ensure_user_columns() -> None:
             )
 
 
+def _ensure_game_session_columns() -> None:
+    """Добавляет итоги теста (test_*) в существующую таблицу game_sessions."""
+    columns = {c["name"] for c in inspect(engine).get_columns("game_sessions")}
+    with engine.begin() as conn:
+        for name in ("test_total", "test_correct", "test_seconds"):
+            if name not in columns:
+                conn.exec_driver_sql(f"ALTER TABLE game_sessions ADD COLUMN {name} INTEGER")
+
+
 def init_db() -> None:
-    """Создаёт таблицы, роли admin/player и настройки по умолчанию; мигрирует users."""
+    """Создаёт таблицы, роли admin/player и настройки по умолчанию; мигрирует users и game_sessions."""
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         for name in ROLES:
@@ -44,3 +60,4 @@ def init_db() -> None:
                 db.add(Setting(key=key, value=value))
         db.commit()
     _ensure_user_columns()
+    _ensure_game_session_columns()

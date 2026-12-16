@@ -1,4 +1,4 @@
-// Страница настроек (админ): количество слов викторины и кроссворда.
+// Страница настроек (админ): слова викторины/кроссворда, тест и A/B-симулятор.
 
 import { useEffect, useState } from "react";
 import { API } from "../api.js";
@@ -27,6 +27,10 @@ export default function SettingsPage() {
       const saved = await API.updateSettings({
         quiz_words: Number(settings.quiz_words),
         crossword_words: Number(settings.crossword_words),
+        test_questions: Number(settings.test_questions),
+        ab_users_per_day: Number(settings.ab_users_per_day),
+        ab_max_days: Number(settings.ab_max_days),
+        ab_min_decision_day: Number(settings.ab_min_decision_day),
       });
       setSettings(saved);
       setMessage({ text: "Настройки сохранены", kind: "success" });
@@ -64,6 +68,50 @@ export default function SettingsPage() {
             max="20"
             value={settings.crossword_words}
             onChange={(e) => handleChange("crossword_words", e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Вопросов в тесте (4–20, плюс финальный A/B-симулятор)
+          <input
+            type="number"
+            min="4"
+            max="20"
+            value={settings.test_questions}
+            onChange={(e) => handleChange("test_questions", e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          A/B-тест: пользователей в группу за день (150–500)
+          <input
+            type="number"
+            min="150"
+            max="500"
+            value={settings.ab_users_per_day}
+            onChange={(e) => handleChange("ab_users_per_day", e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          A/B-тест: максимум дней (12–30)
+          <input
+            type="number"
+            min="12"
+            max="30"
+            value={settings.ab_max_days}
+            onChange={(e) => handleChange("ab_max_days", e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          A/B-тест: день минимума данных (2–5)
+          <input
+            type="number"
+            min="2"
+            max="5"
+            value={settings.ab_min_decision_day}
+            onChange={(e) => handleChange("ab_min_decision_day", e.target.value)}
             required
           />
         </label>

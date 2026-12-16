@@ -70,6 +70,12 @@ export const API = {
   login: (username, password) => request("/auth/login", { method: "POST", body: { username, password } }),
   me: () => request("/auth/me", { auth: true }),
 
+  // Личный кабинет: смена логина и пароля (обе операции требуют текущий пароль).
+  changeUsername: (username, currentPassword) =>
+    request("/auth/me/username", { method: "PUT", body: { username, current_password: currentPassword }, auth: true }),
+  changePassword: (currentPassword, newPassword) =>
+    request("/auth/me/password", { method: "PUT", body: { current_password: currentPassword, new_password: newPassword }, auth: true }),
+
   // Словарь (админ): добавление, редактирование и удаление терминов.
   createTerm: (word, hint) => request("/terms", { method: "POST", body: { word, hint }, auth: true }),
   updateTerm: (id, word, hint) => request(`/terms/${id}`, { method: "PUT", body: { word, hint }, auth: true }),
@@ -80,6 +86,8 @@ export const API = {
   saveGame: (report) => request("/games", { method: "POST", body: report, auth: true }),
   saveCrossword: (sessionId, report) =>
     request(`/games/${sessionId}/crossword`, { method: "POST", body: report }),
+  // Тест по статистике — отдельная сессия, отчёт шлётся по завершении теста.
+  saveTest: (report) => request("/games/test", { method: "POST", body: report, auth: true }),
 
   // Игровые сессии (админ): список и детали по словам.
   getGames: (limit = 50) => request(`/games?limit=${limit}`, { auth: true }),

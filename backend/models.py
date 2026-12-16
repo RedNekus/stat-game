@@ -66,7 +66,7 @@ class Question(Base):
 
 
 class Setting(Base):
-    """Настройка игры (key-value): quiz_words, crossword_words."""
+    """Настройка игры (key-value): quiz_words, crossword_words, test_questions, ab_*."""
 
     __tablename__ = "settings"
 
@@ -75,10 +75,11 @@ class Setting(Base):
 
 
 class GameSession(Base):
-    """Игровая сессия: итоги викторины и кроссворда, IP и клиент.
+    """Игровая сессия: итоги викторины, кроссворда и теста, IP и клиент.
 
     Создаётся по завершении викторины; кроссворд дозаписывается отдельно
     (finished_at), поэтому сессия без кроссворда тоже сохраняется.
+    Тест по статистике — отдельная сессия (test_*), создаётся целиком.
     """
 
     __tablename__ = "game_sessions"
@@ -97,6 +98,9 @@ class GameSession(Base):
     crossword_solved: Mapped[int | None]
     crossword_revealed: Mapped[int | None]
     crossword_seconds: Mapped[int | None]
+    test_total: Mapped[int | None]
+    test_correct: Mapped[int | None]
+    test_seconds: Mapped[int | None]
 
     user: Mapped["User | None"] = relationship()
     words: Mapped[list["GameWord"]] = relationship(
@@ -105,9 +109,10 @@ class GameSession(Base):
 
 
 class GameWord(Base):
-    """Результат по слову в сессии: викторина (quiz) или кроссворд (crossword).
+    """Результат по слову/заданию в сессии: quiz, crossword или test.
 
-    word — снимок слова на момент игры; term_id обнуляется при удалении термина.
+    word — снимок слова (для теста — название задания) на момент игры;
+    term_id обнуляется при удалении термина, у заданий теста он None.
     """
 
     __tablename__ = "game_words"
@@ -116,7 +121,7 @@ class GameWord(Base):
     session_id: Mapped[int] = mapped_column(
         ForeignKey("game_sessions.id", ondelete="CASCADE"), index=True
     )
-    block: Mapped[str] = mapped_column(String(16))  # "quiz" | "crossword"
+    block: Mapped[str] = mapped_column(String(16))  # "quiz" | "crossword" | "test"
     term_id: Mapped[int | None] = mapped_column(ForeignKey("terms.id", ondelete="SET NULL"))
     word: Mapped[str] = mapped_column(String(64))
     correct: Mapped[bool] = mapped_column(default=False)

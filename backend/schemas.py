@@ -56,11 +56,41 @@ class TokenRead(BaseModel):
     user: UserRead
 
 
+class UsernameChange(BaseModel):
+    """Смена логина: новый username и текущий пароль для подтверждения."""
+
+    username: str = Field(min_length=1, max_length=64)
+    current_password: str
+
+
+class PasswordChange(BaseModel):
+    """Смена пароля: текущий пароль и новый пароль."""
+
+    current_password: str
+    new_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def _check_password(cls, value: str) -> str:
+        """bcrypt 5.x не принимает пароли длиннее 72 байт."""
+        if len(value.encode()) > 72:
+            raise ValueError("Пароль слишком длинный (максимум 72 байта)")
+        return value
+
+
 class SettingsRead(BaseModel):
-    """Настройки игры: количество слов викторины и кроссворда."""
+    """Настройки игры: слова викторины/кроссворда, тест и A/B-симулятор.
+
+    Диапазоны A/B подобраны так, чтобы генерация сценариев была возможна
+    при любой комбинации (значимость успевает наступить до лимита дней).
+    """
 
     quiz_words: int = Field(ge=2, le=20)
     crossword_words: int = Field(ge=2, le=20)
+    test_questions: int = Field(ge=4, le=20)
+    ab_users_per_day: int = Field(ge=150, le=500)
+    ab_max_days: int = Field(ge=12, le=30)
+    ab_min_decision_day: int = Field(ge=2, le=5)
 
 
 class TermCreate(BaseModel):
@@ -158,6 +188,27 @@ class GameCrosswordCreate(BaseModel):
     words: list[GameWordCrossword] = Field(min_length=2)
 
 
+class GameWordTest(BaseModel):
+    """Задание теста в отчёте клиента: название, результат, секунды."""
+
+    word: str = Field(min_length=1, max_length=64)
+    correct: bool
+    seconds: int | None = Field(default=None, ge=0, le=3600)
+
+
+class GameTestCreate(BaseModel):
+    """Отчёт о пройденном тесте по статистике (публичный).
+
+    Тест — отдельная игровая сессия: создаётся целиком по завершении,
+    слова block="test" — снимки названий заданий.
+    """
+
+    total: int = Field(ge=1, le=20)
+    correct: int = Field(ge=0, le=20)
+    seconds: int | None = Field(default=None, ge=0, le=86400)
+    words: list[GameWordTest] = Field(min_length=1)
+
+
 class GameCreatedRead(BaseModel):
     """Id созданной игровой сессии."""
 
@@ -182,6 +233,9 @@ class GameSessionRead(BaseModel):
     crossword_solved: int | None
     crossword_revealed: int | None
     crossword_seconds: int | None
+    test_total: int | None
+    test_correct: int | None
+    test_seconds: int | None
 
     @classmethod
     def from_model(cls, session: GameSession) -> "GameSessionRead":
@@ -202,6 +256,9 @@ class GameSessionRead(BaseModel):
             crossword_solved=session.crossword_solved,
             crossword_revealed=session.crossword_revealed,
             crossword_seconds=session.crossword_seconds,
+            test_total=session.test_total,
+            test_correct=session.test_correct,
+            test_seconds=session.test_seconds,
         )
 
 

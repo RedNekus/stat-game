@@ -31,8 +31,10 @@ from schemas import (
     GameQuizCreate,
     GameSessionDetail,
     GameSessionRead,
+    GameTestCreate,
     GameWordRead,
     LoginRequest,
+    PasswordChange,
     QuestionRead,
     RandomTermRead,
     SettingsRead,
@@ -42,6 +44,7 @@ from schemas import (
     UserCreate,
     UserRead,
     UserStatsRead,
+    UsernameChange,
 )
 from seed import build_question
 
@@ -85,6 +88,39 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenRead:
 def get_me(user: User = Depends(get_current_user)) -> User:
     """Данные текущего пользователя по JWT."""
     return user
+
+
+@app.put("/api/auth/me/username", response_model=UserRead)
+def change_username(
+    payload: UsernameChange,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> User:
+    """Смена логина текущего пользователя; нужен текущий пароль."""
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Неверный текущий пароль")
+    duplicate = db.scalar(
+        select(User).where(User.username == payload.username, User.id != user.id)
+    )
+    if duplicate is not None:
+        raise HTTPException(status_code=409, detail="Username уже занят")
+    user.username = payload.username
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@app.put("/api/auth/me/password", status_code=204)
+def change_password(
+    payload: PasswordChange,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> None:
+    """Смена пароля текущего пользователя; нужен текущий пароль."""
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Неверный текущий пароль")
+    user.password_hash = hash_password(payload.new_password)
+    db.commit()
 
 
 @app.get("/api/settings", response_model=SettingsRead)
@@ -294,6 +330,34 @@ def finish_crossword(
     db.commit()
     db.refresh(session)
     return GameSessionRead.from_model(session)
+
+
+@app.post("/api/games/test", response_model=GameCreatedRead)
+def save_test(
+    payload: GameTestCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
+) -> GameCreatedRead:
+    """Сохраняет отчёт о тесте по статистике отдельной сессией (публично)."""
+    session = GameSession(
+        ip=_client_ip(request),
+        user_agent=(request.headers.get("User-Agent") or "")[:255] or None,
+        user_id=user.id if user is not None else None,
+        test_total=payload.total,
+        test_correct=payload.correct,
+        test_seconds=payload.seconds,
+        finished_at=datetime.now(timezone.utc),
+    )
+    db.add(session)
+    db.flush()
+    for w in payload.words:
+        db.add(GameWord(
+            session_id=session.id, block="test", word=w.word,
+            correct=w.correct, seconds=w.seconds,
+        ))
+    db.commit()
+    return GameCreatedRead(id=session.id)
 
 
 @app.get("/api/games", response_model=list[GameSessionRead])

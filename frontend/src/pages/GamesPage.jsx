@@ -47,7 +47,7 @@ export default function GamesPage() {
           <thead>
             <tr>
               <th>Дата</th><th>IP</th><th>Пользователь</th>
-              <th>Викторина</th><th>Кроссворд</th><th></th>
+              <th>Викторина</th><th>Кроссворд</th><th>Тест</th><th></th>
             </tr>
           </thead>
           <tbody>
@@ -58,6 +58,7 @@ export default function GamesPage() {
                 <td>{g.username ?? "аноним"}</td>
                 <td>{g.quiz_guessed} / {g.quiz_total}</td>
                 <td>{g.crossword_total != null ? `${g.crossword_solved} / ${g.crossword_total}` : "—"}</td>
+                <td>{g.test_total != null ? `${g.test_correct} / ${g.test_total}` : "—"}</td>
                 <td>
                   <button type="button" className="term-delete" onClick={() => showDetail(g.id)}>
                     {detail?.id === g.id ? "Скрыть" : "Детали"}
@@ -74,7 +75,8 @@ export default function GamesPage() {
           <h2>Сессия #{detail.id}</h2>
           <p className="admin-note">
             IP: {detail.ip || "—"} · User-Agent: {detail.user_agent || "—"} ·
-            Викторина: {detail.quiz_seconds ?? "—"} с · Кроссворд: {detail.crossword_seconds ?? "—"} с
+            Викторина: {detail.quiz_seconds ?? "—"} с · Кроссворд: {detail.crossword_seconds ?? "—"} с ·
+            Тест: {detail.test_seconds ?? "—"} с
           </p>
           <h3>Викторина</h3>
           <ul className="game-words">
@@ -97,6 +99,19 @@ export default function GamesPage() {
                     <span className="game-word-meta">
                       {w.correct ? "разгадано" : "открыто ответом"}
                     </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {wordsOf("test").length > 0 && (
+            <>
+              <h3>Тест</h3>
+              <ul className="game-words">
+                {wordsOf("test").map((w) => (
+                  <li key={w.id} className={w.correct ? "ok" : "fail"}>
+                    {w.correct ? "✓" : "✗"} {w.word}
+                    <span className="game-word-meta">{w.seconds ?? "—"} с</span>
                   </li>
                 ))}
               </ul>
